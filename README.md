@@ -1,183 +1,72 @@
-# Valeton Multi-effects Patch To English Scripts
+# Valeton Patch to English for macOS
 
-![GP-50 Modded Interface](GP-50Modded.jpeg)
+This script replaces Chinese interface text with English in Valeton GP‑5, GP‑50, and GP‑100 firmware. It preserves the file size and string offsets. For the GP‑5, it verifies the original checksums, then recalculates the CRC‑16/MODBUS checksums for the `app` section and the entire file after patching. [HTFW section format](https://github.com/OpenGP5/OpenGP5/blob/main/tools/htfw.py)
 
-Translates the Valeton GP-50, GP-100, and GP-5 guitar processor firmware from Chinese to English.
+## GP‑5 quick start
 
-## What This Tool Does
+1. Open Terminal and check that Python 3.9 or later is available. The script uses only the Python standard library. [Python for macOS](https://www.python.org/downloads/macos/)
 
-This script replaces Chinese text strings in firmwares with English translations while preserving the original byte structure and boundaries. It performs surgical string replacement in the firmware's string table section.
+   ```sh
+   python3 --version
+   ```
 
-## Requirements
+2. Extract the official archive and place `GP-5 Firmware V1.0.6.bin` in the project's `firmware` folder. [Download GP‑5 V1.0.6 from Valeton](https://www.valeton.net/wpfd_file/gp-5-firmware-v1-0-6-zip%EF%BC%88compatible-with-mobile-phone-software-v1-0-4%EF%BC%89/)
+3. Go to the project folder. In Terminal, you can type `cd` followed by a space, drag the folder from Finder into the Terminal window, and press Return. Then run the command below.
 
-- **Original Valeton Firmware** (must be obtained legally)
-- Windows PowerShell 5.1+ or PowerShell Core 7+
-- A computer to run the patching script
+   ```sh
+   python3 patch_to_english.py --input "firmware/GP-5 Firmware V1.0.6.bin"
+   ```
 
-### Where to Get the Original Firmware
+The script saves `GP-5 Firmware V1.0.6-PatchedToEnglish-v5.bin` next to the original file. If your firmware is in another folder, put its path in quotes. Keep `translations.json` in the same folder as `patch_to_english.py`.
 
-Download the original firmware from Valeton's official website:
-https://www.valeton.net/pages/download
+## Supported firmware
 
-Or search for "Valeton firmware download" on your preferred search engine.
+| Profile (`--profile`) | Official firmware | Default byte range | Output suffix |
+|---|---|---|---|
+| `gp-5` (default) | [GP‑5 V1.0.6](https://www.valeton.net/wpfd_file/gp-5-firmware-v1-0-6-zip%EF%BC%88compatible-with-mobile-phone-software-v1-0-4%EF%BC%89/) | `0x162348–0x1624AC` | `-PatchedToEnglish-v5.bin` |
+| `gp-5-v1_0_6` (alternate translation table) | GP‑5 V1.0.6 | `0x162180–0x1625D0` | `-PatchedToEnglish-v1_0_6.bin` |
+| `gp-50` | [GP‑50 V1.0.5](https://www.valeton.net/wpfd_file/gp-50-firmware-v1-0-5-zip%EF%BC%88compatible-with-computer-software-v1-0-9-and-mobile-software-v1-1-1%EF%BC%89/) | `0x165840–0x166000` | `-PatchedToEnglish-v5.bin` |
+| `gp-100` | [GP‑100 V2.0](https://www.valeton.net/wpfd_file/gp-100-firmware-v2-0-zip%EF%BC%88compatible-software-v1-5-0%EF%BC%89/) | `0x27A000–0x27D000` | `-PatchedToEnglish-v2.bin` |
 
+For another model, specify its profile and the path to the original firmware file.
 
-
-## Disclaimer - IMPORTANT
-
-Scripts for **GP-100** (`GP-100-PatchToEnglish-v2.ps1`) and **GP-5** (`GP-5-PatchToEnglish-v1_0_6.ps1`) are included but have **NOT been tested** on actual hardware. They are provided as-is for community testing. Use them at your own discretion.
-
-
-**By using this software, you agree to the following terms:**
-
-1. **Right to Repair**: This tool is intended to support the right to repair and firmware modification for educational purposes.
-
-2. **No Firmware Distribution**: We do not distribute the firmware itself. You must obtain the original firmware legally from Valeton.
-
-3. **Warranty Void**: Flashing a custom-modified firmware will void your device's warranty. Proceed at your own risk.
-
-4. **No Liability**: The authors and contributors of this project are NOT responsible or liable for:
-   - Any damage to your device
-   - Bricked firmware
-   - Loss of functionality
-   - Any other issues arising from the use of this tool
-
-5. **Use at Your Own Risk**: Modifying firmware can permanently damage your device. You accept all risks associated with this process.
-
-6. **License**: This script is licensed under the [GNU General Public License v3 (GPLv3)](LICENSE).
-
-7. **Firmware Updates Will Overwrite Translation**: If you update your GP-50 firmware in the future (e.g., to a newer version from Valeton), the English translation will be lost. You will need to re-patch the new firmware using this tool if you want to restore English text.
-
-## Installation
-
-1. Download the original GP-50 V1.0.5 firmware from Valeton's website
-2. Copy the firmware file to the same folder as this script
-3. Run the patcher script
-
-## Usage
-
-### Basic Usage
-
-```powershell
-.\GP-50-PatchToEnglish-v5.ps1 -input "GP-50 Firmware V1.0.5.bin"
+```sh
+python3 patch_to_english.py --profile gp-50 --input "firmware/GP-50 Firmware V1.0.5.bin"
+python3 patch_to_english.py --profile gp-100 --input "firmware/GP-100 Firmware V2.0.bin"
 ```
 
-### Options
+## Options
 
 | Option | Description |
-|--------|-------------|
-| `-input <file>` | Path to your original firmware file (required) |
-| `-output <file>` | Output firmware file (default: auto-generated) |
-| `-r <start> <end>` | Custom hex region to patch (default: 0x165840 0x166000) |
-| `--force-patch` | Skip version validation (use with caution!) |
-| `--help` | Show brief help |
-| `--man` | Show detailed manual |
+|---|---|
+| `-i`, `--input FILE` | Path to the original `.bin` file. |
+| `-o`, `--output FILE` | Path to the new file. If a file already exists at that path, choose a different name. |
+| `--profile PROFILE` | Model and translation variant from the table above. |
+| `-r START END`, `--region START END` | Byte range with an exclusive end address. Use decimal addresses as written or prefix hexadecimal addresses with `0x`. |
+| `--force-patch` | Skips the version check. String offsets vary between firmware versions, so use the version listed for your profile. |
+| `--help`, `--man` | Show command-line help. |
 
-### Examples
+## Installing the patched firmware on a GP‑5
 
-```powershell
-# Basic patching
-.\GP-50-PatchToEnglish-v5.ps1 -input "GP-50 Firmware V1.0.5.bin"
+1. Connect the pedal to your Mac over USB and open the Valeton Suite desktop app. [Valeton downloads](https://www.valeton.net/download/)
+2. Open **Firmware Update** and use **Manual Update** to select the `.bin` generated by the current script. Keep the pedal powered and connected over USB until the update finishes.
+3. From the pedal's main screen, press the **PARA** knob to open global settings. Open **Lang** and select **English** if it is available on your pedal. [Valeton GP‑5 user manual](https://www.valeton.net/wpfd_file/gp-5_online-manual_en_firmware-v1-0-3-pdf/)
 
-# With output file
-.\GP-50-PatchToEnglish-v5.ps1 -input firm.bin -output patchfirm.bin
+### Valeton Suite reports that the firmware file is incompatible
 
-# Force patch (skip version check)
-.\GP-50-PatchToEnglish-v5.ps1 -input "firmware.bin" --force-patch
+Valeton Suite checks the checksum of the entire file. Earlier versions of the patcher kept the original file checksum, including in files with the `-v5-CRC.bin` suffix. Generate a new file from the original firmware and select the file ending in `-v5-Suite.bin` in Valeton Suite.
 
-# Custom region
-.\GP-50-PatchToEnglish-v5.ps1 -input "firmware.bin" -r 0x165840 0x166000
-
-# Show help
-.\GP-50-PatchToEnglish-v5.ps1 --help
+```sh
+python3 patch_to_english.py --input "firmware/GP-5 Firmware V1.0.6.bin" \
+  --output "firmware/GP-5 Firmware V1.0.6-PatchedToEnglish-v5-Suite.bin"
 ```
 
-## Output
+If Valeton Suite still reports the error, use **Select File** to choose the original `.bin` over the same USB connection. Check whether **Update Now** becomes available. If the app displays `Failed to obtain device data`, reconnect the USB cable and wait for the firmware version to appear on the **Firmware Update** screen.
 
-- Patched firmware file with name: `<original>-PatchedToEnglish-v5.bin`
+Valeton Suite 2.1.0 for macOS runs in a sandbox. If it cannot read the file from the project folder, copy it to `~/Library/Containers/com.valeton.valetonsuite/Data/Documents` and press `⌘⇧G` in the file picker to navigate to that folder. [File access in the macOS App Sandbox](https://developer.apple.com/documentation/security/accessing-files-from-the-macos-app-sandbox)
 
-## How It Works
+The GP‑5 file structure and section checksums pass OpenGP5 validation. Valeton Suite 2.1.0 for macOS accepts the file produced by the `gp-5` profile in **Manual Update** and enables **Update Now**. Installation on a physical pedal has yet to be verified. [OpenGP5 validator](https://github.com/OpenGP5/OpenGP5/blob/main/tools/gp5tool.py)
 
-1. **Version Check**: Validates firmware is V1.0.5 by checking for "V105" at offset 0x90
-2. **String Scanning**: Locates all UTF-8 encoded Chinese strings in the specified region
-3. **Dynamic Replacement**: Replaces each Chinese string with English while:
-   - Using dynamic length calculation (based on next string position)
-   - Preserving null-byte padding
-   - Maintaining original byte boundaries
-4. **Output**: Saves patched firmware with descriptive filename
+Modified firmware can damage the device and affect its warranty. Use it at your own risk and keep the original file. Reinstalling official firmware will overwrite the translation.
 
-## Troubleshooting
-
-### "This firmware is not V1.0.5"
-
-Your firmware version doesn't match V1.0.5. Use `--force-patch` at your own risk, or obtain the correct version.
-
-### File Not Found
-
-Make sure the firmware file is in the same directory as the script, or provide full path.
-
-### Script Execution Policy
-
-If you get execution policy errors, run:
-```powershell
-Set-ExecutionPolicy -RemoteSigned -Scope CurrentUser
-```
-
-Or run with bypass:
-```powershell
-powershell -ExecutionPolicy Bypass -File "GP-50-PatchToEnglish-v5.ps1" -input "firmware.bin"
-```
-
-## Support
-
-This is an open-source project. For issues and updates, visit the project repository.
-
-## What is a computer?
-
-If you're not familiar with command-line tools:
-
-1. Place your firmware file (e.g., `GP-50 Firmware V1.0.5.bin`) in the same folder as this script
-2. Right-click the folder and select "Open Windows PowerShell"
-3. Type: `.\GP-50-PatchToEnglish-v5.ps1 -input "GP-50 Firmware V1.0.5.bin"`
-4. Press Enter
-5. Look in the folder for your patched file
-
----
-
-## How to Flash the Patched Firmware
-
-For detailed instructions on how to flash firmware to your GP-50 using Valeton's official software, please refer to this official Valeton tutorial:
-
-**[Valeton GP-200 Series Firmware Update Tutorial](https://www.youtube.com/watch?v=BXEqpVEbuQk)**
-
-The process is identical for the GP-50:
-1. Download the latest Valeton GP-50 software from https://www.valeton.net/pages/download
-2. Connect your GP-50 via USB
-3. Open the Valeton software and follow the firmware update wizard
-4. Select the patched firmware file when prompted
-
-### Quick Summary
-- Connect GP-50 via USB and power it on
-- Open Valeton software on your computer
-- Go to the firmware update section
-- Select the patched firmware file
-- Wait for the update to complete
-
----
-
-**Remember: Modifying firmware can damage your device. You assume all responsibility for any damage or issues.**
-
----
-
-## GP-5 Support
-![GP-5 Modded Interface](GP-5Modded.jpg)
-A script has also been added for the GP-5 device. The GP-5 script is completely identical to the GP-50 script, except that the string region is located at **0x162348 0x1624AC** instead.
-
-### GP-5 Script Usage
-
-```powershell
-powershell -ExecutionPolicy Bypass -File ".\GP-5-PatchToEnglish-v6.ps1" -input "GP-5 Firmware V1.0.6.bin"
-```
-
-
-
+The project is licensed under the [GNU GPL v3](LICENSE.md).
